@@ -5,7 +5,6 @@ import {
   configureDockerConnection,
   useDockerConnection,
 } from '../services/dockerConnection';
-import './dockerConnect.css';
 
 interface ContainerInfo {
   id: string;
@@ -116,33 +115,36 @@ export default function DockerConnect() {
       {connection ? (
         <button
           type="button"
-          className="docker-badge"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-success-emphasis/40 bg-success-subtle px-3 text-[13px] font-medium text-success-fg hover:bg-[#b6e7c1]"
           onClick={() => setOpen(true)}
           title={`已连接容器 ${connection.container}，点击管理`}
         >
-          <span className="docker-badge-dot" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-success-emphasis" aria-hidden="true" />
           {connection.container}
         </button>
       ) : (
-        <button type="button" className="btn docker-trigger" onClick={() => setOpen(true)}>
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
           <ServerIcon />
           连接服务器
         </button>
       )}
 
       {open && (
-        <div className="docker-modal-overlay" onClick={() => setOpen(false)}>
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(31,35,40,0.5)] p-4"
+          onClick={() => setOpen(false)}
+        >
           <div
-            className="docker-modal"
+            className="max-h-[90vh] w-full max-w-[460px] overflow-y-auto rounded-lg border border-border-default bg-canvas-default shadow-[0_8px_24px_rgba(66,74,83,0.12),0_8px_16px_rgba(66,74,83,0.12)]"
             role="dialog"
             aria-label="连接 Docker 容器"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="docker-modal-header">
-              <h3>连接 Docker 容器</h3>
+            <div className="flex items-center justify-between border-b border-border-muted p-4">
+              <h3 className="m-0 text-base">连接 Docker 容器</h3>
               <button
                 type="button"
-                className="docker-modal-close"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas-subtle"
                 onClick={() => setOpen(false)}
                 aria-label="关闭"
               >
@@ -150,27 +152,33 @@ export default function DockerConnect() {
               </button>
             </div>
 
-            <div className="docker-modal-body">
-              <div className="docker-health">
-                {health === null && <span className="text-muted text-small">检查后端服务…</span>}
+            <div className="flex flex-col gap-3.5 p-4">
+              <div className="flex items-center gap-2">
+                {health === null && <span className="text-xs text-fg-muted">检查后端服务…</span>}
                 {health && (
-                  <span className={`docker-health-dot ${health.ok ? 'ok' : 'bad'}`} aria-hidden="true" />
+                  <span
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                      health.ok ? 'bg-success-emphasis' : 'bg-danger-fg'
+                    }`}
+                    aria-hidden="true"
+                  />
                 )}
-                {health?.ok && <span className="text-small">后端服务正常 · Docker daemon 可达</span>}
+                {health?.ok && <span className="text-xs">后端服务正常 · Docker daemon 可达</span>}
                 {health && !health.ok && (
-                  <span className="text-small text-danger">
+                  <span className="text-xs text-danger-fg">
                     后端/daemon 不可达：{health.error ?? '未知错误'}
                   </span>
                 )}
               </div>
 
-              <label className="docker-field">
+              <label className="flex flex-col gap-1.5 text-[13px] font-medium">
                 <span>运行中的容器</span>
-                <div className="docker-field-row">
+                <div className="flex gap-2">
                   <select
                     value={container}
                     onChange={(e) => setContainer(e.target.value)}
                     disabled={containers.length === 0}
+                    className="h-8 flex-1 rounded-md border border-border-default bg-canvas-default px-2.5 text-sm text-fg-default outline-none focus:border-accent-emphasis focus:ring-3 focus:ring-accent-emphasis/30"
                   >
                     {containers.length === 0 && <option value="">（未获取到容器）</option>}
                     {containers.map((c) => (
@@ -185,30 +193,36 @@ export default function DockerConnect() {
                 </div>
               </label>
 
-              <label className="docker-field">
+              <label className="flex flex-col gap-1.5 text-[13px] font-medium">
                 <span>工作目录（其下子目录将映射为仓库）</span>
                 <input
                   type="text"
                   value={workdir}
                   onChange={(e) => setWorkdir(e.target.value)}
                   placeholder="/workspace"
+                  className="h-8 rounded-md border border-border-default bg-canvas-default px-2.5 text-sm text-fg-default outline-none focus:border-accent-emphasis focus:ring-3 focus:ring-accent-emphasis/30"
                 />
               </label>
 
-              <label className="docker-field">
+              <label className="flex flex-col gap-1.5 text-[13px] font-medium">
                 <span>终端 shell</span>
                 <input
                   type="text"
                   value={shell}
                   onChange={(e) => setShell(e.target.value)}
                   placeholder="sh"
+                  className="h-8 rounded-md border border-border-default bg-canvas-default px-2.5 text-sm text-fg-default outline-none focus:border-accent-emphasis focus:ring-3 focus:ring-accent-emphasis/30"
                 />
               </label>
 
-              {error && <div className="docker-error">{error}</div>}
+              {error && (
+                <div className="rounded-md border border-[#ffc1c0] bg-[#ffebe9] px-3 py-2.5 text-sm text-danger-fg">
+                  {error}
+                </div>
+              )}
             </div>
 
-            <div className="docker-modal-footer">
+            <div className="flex items-center justify-end gap-2 border-t border-border-muted px-4 py-3">
               {connection && (
                 <button type="button" className="btn btn-danger" onClick={disconnect}>
                   断开连接

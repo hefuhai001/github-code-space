@@ -1,7 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import DockerConnect from './DockerConnect';
-import './header.css';
 
 function Mark() {
   return (
@@ -36,7 +35,7 @@ function BellIcon() {
   );
 }
 
-/** 顶部导航栏：logo + 搜索 + 装饰性导航链接 */
+/** 顶部导航栏：logo + 搜索 + 装饰性导航链接 + 连接服务器入口 */
 export default function Header() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -53,21 +52,30 @@ export default function Header() {
   };
 
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <div className="topbar-left">
-          <a className="brand" href="/" aria-label="GitHub Space 首页">
+    <header className="sticky top-0 z-30 border-b border-border-default bg-canvas-default">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4">
+        <div className="flex items-center gap-6">
+          <a className="flex items-center gap-2 text-base font-semibold text-fg-default hover:no-underline" href="/" aria-label="GitHub Space 首页">
             <Mark />
-            <span className="brand-name">GitHub Space</span>
+            <span className="tracking-tight">GitHub Space</span>
           </a>
-          <nav className="topbar-nav" aria-label="主导航">
-            <a href="/">仓库</a>
-            <a href="/">代码</a>
-            <a href="/">问题</a>
-            <a href="/">帮助</a>
+          <nav className="hidden items-center gap-4 md:flex" aria-label="主导航">
+            <a className="text-sm font-medium text-fg-default hover:text-accent-fg hover:no-underline" href="/">
+              仓库
+            </a>
+            <a className="text-sm font-medium text-fg-default hover:text-accent-fg hover:no-underline" href="/">
+              代码
+            </a>
+            <a className="text-sm font-medium text-fg-default hover:text-accent-fg hover:no-underline" href="/">
+              问题
+            </a>
+            <a className="text-sm font-medium text-fg-default hover:text-accent-fg hover:no-underline" href="/">
+              帮助
+            </a>
           </nav>
         </div>
-        <form className="topbar-search" role="search" onSubmit={submit}>
+
+        <form className="mx-auto flex max-w-[440px] flex-1 items-center gap-1.5" role="search" onSubmit={submit}>
           <input
             type="search"
             value={query}
@@ -80,17 +88,28 @@ export default function Header() {
             }}
             placeholder="搜索仓库…"
             aria-label="搜索仓库"
+            className="h-8 min-w-0 flex-1 rounded-md border border-border-muted bg-canvas-subtle px-3 text-sm text-fg-default outline-none transition-[border-color,box-shadow] duration-100 placeholder:text-fg-subtle focus:border-accent-emphasis focus:bg-canvas-default focus:ring-3 focus:ring-accent-emphasis/30"
           />
-          <button type="submit" className="topbar-search-submit" aria-label="搜索" title="搜索">
+          <button
+            type="submit"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-muted bg-canvas-subtle text-fg-muted hover:bg-btn-hover hover:text-accent-fg"
+            aria-label="搜索"
+            title="搜索"
+          >
             <SearchIcon />
           </button>
         </form>
-        <div className="topbar-right">
+
+        <div className="flex items-center gap-3">
           <DockerConnect />
-          <button type="button" className="topbar-icon-btn" aria-label="通知">
+          <button
+            type="button"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-default hover:bg-canvas-subtle"
+            aria-label="通知"
+          >
             <BellIcon />
           </button>
-          <span className="topbar-avatar" aria-hidden="true">
+          <span className="flex h-7 w-7 select-none items-center justify-center rounded-full bg-[#8957e5] text-xs font-semibold text-white" aria-hidden="true">
             GS
           </span>
         </div>

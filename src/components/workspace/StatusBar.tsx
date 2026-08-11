@@ -1,5 +1,4 @@
 import { useWorkspace } from './workspaceContext';
-import './statusBar.css';
 
 interface StatusBarProps {
   cursor: { line: number; col: number } | null;
@@ -25,52 +24,60 @@ function CheckIcon() {
   );
 }
 
-/** 编辑器底部状态栏：分支、文件统计、光标位置、保存状态 */
-export default function StatusBar({ cursor, showTerminalToggle, terminalOpen, onToggleTerminal }: StatusBarProps) {
+/** 编辑器底部状态栏：分支、文件统计、光标位置、保存状态、终端开关 */
+export default function StatusBar({
+  cursor,
+  showTerminalToggle,
+  terminalOpen,
+  onToggleTerminal,
+}: StatusBarProps) {
   const { repo, openFiles, saving, saveStatus } = useWorkspace();
   const dirtyCount = openFiles.filter((f) => f.dirty).length;
 
   return (
-    <footer className="status-bar">
-      <div className="status-bar-left">
-        <span className="status-item" title="当前分支">
+    <footer className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-border-default bg-canvas-subtle px-3 text-xs text-fg-muted">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap" title="当前分支">
           <BranchIcon />
           {repo?.defaultBranch ?? 'main'}
         </span>
-        <span className="status-sep" />
-        <span className="status-item">{openFiles.length} 个已打开文件</span>
+        <span className="h-3.5 w-px bg-border-default" />
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">{openFiles.length} 个已打开文件</span>
         {dirtyCount > 0 && (
-          <span className="status-item status-dirty" title="未保存的修改">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap text-attention-fg" title="未保存的修改">
             {dirtyCount} 个未保存
           </span>
         )}
       </div>
-      <div className="status-bar-right">
+
+      <div className="flex min-w-0 items-center gap-2">
         {showTerminalToggle && onToggleTerminal && (
           <>
             <button
               type="button"
-              className={`status-terminal-toggle ${terminalOpen ? 'active' : ''}`}
+              className={`inline-flex h-[22px] cursor-pointer items-center rounded px-2 text-[11px] font-medium text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default ${
+                terminalOpen ? 'bg-accent-subtle text-accent-fg' : ''
+              }`}
               onClick={onToggleTerminal}
               title={terminalOpen ? '关闭终端' : '打开终端'}
             >
               终端
             </button>
-            <span className="status-sep" />
+            <span className="h-3.5 w-px bg-border-default" />
           </>
         )}
         {cursor && (
-          <span className="status-item status-cursor">
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] whitespace-nowrap">
             行 {cursor.line}，列 {cursor.col}
           </span>
         )}
-        <span className="status-sep" />
+        <span className="h-3.5 w-px bg-border-default" />
         <span
-          className={`status-item status-save ${saving ? 'status-save-spinner' : ''} ${
-            saveStatus?.includes('失败') ? 'status-save-error' : ''
+          className={`inline-flex items-center gap-1 whitespace-nowrap text-success-fg ${
+            saveStatus?.includes('失败') ? 'text-danger-fg' : ''
           }`}
         >
-          {saving && <span className="spinner" aria-hidden="true" />}
+          {saving && <span className="h-3 w-3 animate-gs-spin rounded-full border-2 border-border-default border-t-accent-fg" aria-hidden="true" />}
           {!saving && saveStatus?.includes('已保存') && <CheckIcon />}
           {saveStatus ?? (dirtyCount > 0 ? '有未保存的修改，按 Ctrl+S 保存' : '所有修改已保存')}
         </span>

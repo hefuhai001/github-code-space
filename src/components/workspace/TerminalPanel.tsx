@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { getDockerConnection } from '../../services/dockerConnection';
-import './terminal.css';
 
 function decodeBase64(b64: string): string {
   try {
@@ -20,6 +19,12 @@ function CloseIcon() {
     </svg>
   );
 }
+
+const STATUS_META: Record<string, { label: string; text: string; dot: string }> = {
+  connected: { label: '已连接', text: 'text-success-fg', dot: 'bg-success-emphasis' },
+  connecting: { label: '连接中…', text: 'text-attention-fg', dot: 'bg-attention-fg animate-gs-blink' },
+  closed: { label: '已断开', text: 'text-danger-fg', dot: 'bg-danger-fg' },
+};
 
 /** 简易交互终端：WebSocket 桥接容器内的持久 shell 会话 */
 export default function TerminalPanel({ onClose }: { onClose: () => void }) {
@@ -100,49 +105,60 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
     wsRef.current?.send(JSON.stringify({ type: 'input', data: '\u0003' }));
   };
 
+  const meta = STATUS_META[status];
+
   return (
-    <div className="terminal-panel">
-      <div className="terminal-header">
-        <span className="terminal-title">
+    <div className="flex h-[200px] shrink-0 flex-col border-t border-border-default bg-canvas-inset">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-muted bg-canvas-subtle px-2.5">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold">
           终端
-          <span
-            className={`terminal-status ${status}`}
-            title={
-              status === 'connected'
-                ? '已连接'
-                : status === 'connecting'
-                  ? '连接中…'
-                  : '已断开'
-            }
-          >
-            {status === 'connected' ? '已连接' : status === 'connecting' ? '连接中…' : '已断开'}
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-normal ${meta.text}`}>
+            <span className={`h-2 w-2 rounded-full ${meta.dot}`} aria-hidden="true" />
+            {meta.label}
           </span>
         </span>
-        <div className="terminal-actions">
-          <button type="button" className="terminal-btn" onClick={interrupt} disabled={status !== 'connected'}>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="inline-flex h-6 cursor-pointer items-center justify-center rounded px-2 text-[11px] text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default disabled:cursor-default disabled:opacity-50"
+            onClick={interrupt}
+            disabled={status !== 'connected'}
+          >
             Ctrl+C
           </button>
           <button
             type="button"
-            className="terminal-btn"
+            className="inline-flex h-6 cursor-pointer items-center justify-center rounded px-2 text-[11px] text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default disabled:cursor-default disabled:opacity-50"
             onClick={() => setOutput('')}
             disabled={!output}
           >
             清屏
           </button>
-          <button type="button" className="terminal-btn" onClick={onClose} aria-label="关闭终端">
+          <button
+            type="button"
+            className="inline-flex h-6 cursor-pointer items-center justify-center rounded px-2 text-[11px] text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default"
+            onClick={onClose}
+            aria-label="关闭终端"
+          >
             <CloseIcon />
           </button>
         </div>
       </div>
 
-      <div className="terminal-output" ref={outputRef} role="log" aria-label="终端输出">
-        {output === '' && <span className="terminal-placeholder">等待输入… 例如：node -v、ls、npm start</span>}
-        <pre className="terminal-text">{output}</pre>
+      <div
+        className="scrollbar-thin min-h-0 flex-1 overflow-y-auto bg-[#0d1117] px-3 py-2"
+        ref={outputRef}
+        role="log"
+        aria-label="终端输出"
+      >
+        {output === '' && (
+          <span className="text-xs text-[#8b949e]">等待输入… 例如：node -v、ls、npm start</span>
+        )}
+        <pre className="m-0 font-mono text-[12.5px] leading-[1.55] whitespace-pre-wrap break-all text-[#e6edf3]">{output}</pre>
       </div>
 
-      <div className="terminal-input-row">
-        <span className="terminal-prompt">$</span>
+      <div className="flex h-[34px] shrink-0 items-center gap-2 border-t border-white/10 bg-[#0d1117] px-3">
+        <span className="select-none font-mono text-[13px] text-[#7ee787]">$</span>
         <input
           type="text"
           value={input}
@@ -153,6 +169,7 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
           disabled={status !== 'connected'}
           placeholder={status === 'connected' ? '输入命令，回车执行' : '等待连接…'}
           aria-label="终端输入"
+          className="h-[26px] min-w-0 flex-1 bg-transparent p-0 font-mono text-[13px] text-[#e6edf3] outline-none placeholder:text-[#484f58] disabled:cursor-default"
         />
       </div>
     </div>

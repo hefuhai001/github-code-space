@@ -9,7 +9,6 @@ import RepoHeader from './RepoHeader';
 import StatusBar from './StatusBar';
 import TerminalPanel from './TerminalPanel';
 import { useWorkspace, WorkspaceProvider } from './workspaceContext';
-import './workspace.css';
 
 function WorkspaceInner() {
   const {
@@ -41,24 +40,32 @@ function WorkspaceInner() {
   }, [activePath, saveFile]);
 
   if (loading) {
-    return <div className="workspace-status-page">正在加载工作区…</div>;
+    return (
+      <div className="flex h-[calc(100vh-56px)] items-center justify-center text-fg-muted">
+        正在加载工作区…
+      </div>
+    );
   }
 
   if (error || !repo) {
-    return <div className="workspace-status-page workspace-status-error">{error}</div>;
+    return (
+      <div className="flex h-[calc(100vh-56px)] items-center justify-center text-danger-fg">
+        {error}
+      </div>
+    );
   }
 
   return (
-    <div className="workspace">
+    <div className="flex min-h-[480px] h-[calc(100vh-56px)] flex-col">
       <RepoHeader />
-      <div className="workspace-body">
-        <aside className="workspace-sidebar">
+      <div className="flex min-h-0 flex-1">
+        <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-r border-border-default bg-canvas-subtle">
           <FileTree />
         </aside>
-        <main className="workspace-main">
+        <main className="flex min-w-0 flex-1 flex-col bg-canvas-default">
           <EditorTabs />
           <Breadcrumb />
-          <div className="editor-pane">
+          <div className="min-h-0 flex-1 overflow-hidden">
             {activeFile ? (
               <CodeEditor
                 path={activeFile.path}
@@ -67,12 +74,12 @@ function WorkspaceInner() {
                 onCursor={(line, col) => setCursor({ line, col })}
               />
             ) : (
-              <div className="empty-state">
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-fg-muted">
                 <p>从左侧文件树选择一个文件开始编辑</p>
                 {dockerConnected ? (
-                  <p className="text-small text-muted">当前编辑的是容器 {repo.containerName} 内的文件</p>
+                  <p className="text-xs text-fg-muted">当前编辑的是容器 {repo.containerName} 内的文件</p>
                 ) : (
-                  <p className="text-small text-muted">
+                  <p className="text-xs text-fg-muted">
                     提示：修改代码后按 Ctrl+S 保存，刷新页面内容依然保留
                   </p>
                 )}

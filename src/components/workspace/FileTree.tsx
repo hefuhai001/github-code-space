@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { FileNode } from '../../types/workspace';
 import { useWorkspace } from './workspaceContext';
-import './fileTree.css';
 
 function ChevronRightIcon() {
   return (
@@ -67,7 +66,9 @@ function TreeNode({ node, depth }: TreeNodeProps) {
   return (
     <li>
       <div
-        className={`tree-row ${isActive ? 'tree-row-active' : ''}`}
+        className={`flex h-7 cursor-pointer select-none items-center gap-1.5 rounded-md px-2 text-fg-default hover:bg-[rgba(208,215,222,0.4)] ${
+          isActive ? 'bg-[rgba(208,215,222,0.6)] font-medium' : ''
+        }`}
         style={{ paddingLeft: 8 + depth * 14 }}
         onClick={onClick}
         role="button"
@@ -76,17 +77,17 @@ function TreeNode({ node, depth }: TreeNodeProps) {
           if (e.key === 'Enter' || e.key === ' ') onClick();
         }}
       >
-        <span className="tree-chevron">
+        <span className="inline-flex w-3 shrink-0 items-center text-fg-muted">
           {isDir && (isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />)}
         </span>
-        <span className={`tree-icon ${isDir ? 'tree-icon-dir' : ''}`}>
+        <span className={`inline-flex shrink-0 items-center text-fg-muted ${isDir ? 'text-[#54aeff]' : ''}`}>
           {isDir ? <FolderIcon /> : <FileIcon />}
         </span>
-        <span className="tree-name">{node.name}</span>
-        {isDirty && <span className="tree-dirty-dot" title="有未保存的修改" />}
+        <span className="min-w-0 flex-1 truncate text-[13px]">{node.name}</span>
+        {isDirty && <span className="h-2 w-2 shrink-0 rounded-full bg-success-fg" title="有未保存的修改" />}
       </div>
       {isDir && isExpanded && node.children && (
-        <ul className="tree-children">
+        <ul className="m-0 list-none p-0">
           {node.children.map((child) => (
             <TreeNode key={child.path} node={child} depth={depth + 1} />
           ))}
@@ -128,7 +129,7 @@ function NewFileInput() {
   };
 
   return (
-    <div className="new-file">
+    <div className="flex flex-col gap-1 border-b border-border-muted px-3 py-2">
       <input
         ref={inputRef}
         value={value}
@@ -139,8 +140,9 @@ function NewFileInput() {
         }}
         placeholder={baseDir ? `新建于 ${baseDir}，如 notes.md` : '新建于根目录，如 notes.md'}
         aria-label="新建文件名"
+        className="h-7 rounded-md border border-accent-emphasis bg-canvas-default px-2 text-[13px] text-fg-default shadow-[0_0_0_3px_rgba(9,105,218,0.3)] outline-none placeholder:text-fg-subtle"
       />
-      <span className="text-muted text-small">回车确认，Esc 取消</span>
+      <span className="text-xs text-fg-muted">回车确认，Esc 取消</span>
     </div>
   );
 }
@@ -151,11 +153,11 @@ export default function FileTree() {
 
   return (
     <>
-      <div className="sidebar-header">
+      <div className="flex items-center justify-between border-b border-border-muted px-3 py-2.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">
         <span>资源管理器</span>
         <button
           type="button"
-          className="sidebar-header-btn"
+          className="flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default"
           onClick={() => setCreatingFile((c) => !c)}
           aria-label="新建文件"
           title="新建文件"
@@ -166,15 +168,15 @@ export default function FileTree() {
 
       {creatingFile && <NewFileInput />}
 
-      <ul className="tree-root">
+      <ul className="m-0 list-none pt-1 pb-3">
         {tree.map((node) => (
           <TreeNode key={node.path} node={node} depth={0} />
         ))}
       </ul>
 
       {repo && tree.length === 0 && (
-        <div className="empty-state" style={{ padding: '24px 0' }}>
-          <p className="text-small">仓库为空，点击右上角 + 新建文件</p>
+        <div className="flex flex-col items-center justify-center gap-2 py-6 text-center text-fg-muted">
+          <p className="text-xs">仓库为空，点击右上角 + 新建文件</p>
         </div>
       )}
     </>

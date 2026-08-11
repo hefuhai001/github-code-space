@@ -101,6 +101,6 @@ server/
 | 脚手架 / 构建 | Vite 8 + TypeScript |
 | UI | React 18 + React Router 7 |
 | 代码编辑器 | CodeMirror 6（@uiw/react-codemirror + 语言包） |
+| 样式 | Tailwind CSS v4（GitHub 调色板 theme tokens，仅保留约 90 行入口 CSS） |
 | 后端 | Express 5 + dockerode + ws（Node 22+，纯 ESM） |
-| 样式 | 纯 CSS，GitHub 官方调色板变量 |
 | 测试 | Vitest + Testing Library + happy-dom |

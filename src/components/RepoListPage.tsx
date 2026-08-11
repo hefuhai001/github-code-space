@@ -4,7 +4,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getWorkspaceService } from '../services';
 import { useDockerConnection } from '../services/dockerConnection';
 import type { Repository } from '../types/workspace';
-import './repoList.css';
 
 /** 主流语言对应的 GitHub 语言标签颜色 */
 const LANGUAGE_COLORS: Record<string, string> = {
@@ -72,61 +71,68 @@ export default function RepoListPage() {
   );
 
   return (
-    <div className="container">
-      <div className="page-heading">
-        <h2>仓库</h2>
-        <span className="text-muted text-small">
+    <div className="mx-auto max-w-[1012px] px-4">
+      <div className="mb-2 mt-6 flex items-center justify-between gap-4">
+        <h2 className="m-0 text-xl font-semibold">仓库</h2>
+        <span className="text-xs text-fg-muted">
           {repos?.length ?? '…'} {dockerConnected ? '个容器目录' : '个示例仓库'}
         </span>
       </div>
 
-      {error && <div className="repo-error">加载失败：{error}</div>}
+      {error && (
+        <div className="mt-4 mb-4 rounded-md border border-[#ffc1c0] bg-[#ffebe9] px-4 py-3 text-danger-fg">
+          加载失败：{error}
+        </div>
+      )}
 
-      {repos === null && !error && <div className="text-muted">加载中…</div>}
+      {repos === null && !error && <div className="text-fg-muted">加载中…</div>}
 
       {repos !== null && filtered.length === 0 && (
-        <div className="empty-state" style={{ padding: '48px 0' }}>
+        <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-fg-muted">
           <p>没有找到与「{query}」匹配的仓库</p>
           <Link to="/">清除搜索</Link>
         </div>
       )}
 
-      <ul className="repo-list">
+      <ul className="m-0 mb-12 list-none overflow-hidden rounded-lg border border-border-default p-0">
         {filtered.map((repo) => (
-          <li key={repo.id} className="repo-item">
-            <div className="repo-item-main">
-              <h3>
+          <li
+            key={repo.id}
+            className="flex items-center justify-between gap-4 border-b border-border-muted p-4 hover:bg-canvas-subtle last:border-b-0"
+          >
+            <div className="min-w-0">
+              <h3 className="mb-1 text-base font-medium">
                 <Link to={`/repo/${repo.id}`}>
                   {repo.owner} / <strong>{repo.name}</strong>
                 </Link>
               </h3>
-              <p className="repo-desc">{repo.description}</p>
-              <div className="repo-meta">
+              <p className="mb-2.5 truncate text-fg-muted">{repo.description}</p>
+              <div className="flex items-center gap-4 text-xs text-fg-muted">
                 {repo.source === 'docker' ? (
-                  <span className="repo-language">
-                    <span className="repo-language-dot" style={{ backgroundColor: '#1f883d' }} />
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: '#1f883d' }} />
                     容器 · {repo.containerName ?? 'Docker'}
                   </span>
                 ) : (
                   <>
-                    <span className="repo-language">
+                    <span className="inline-flex items-center gap-1.5">
                       <span
-                        className="repo-language-dot"
+                        className="h-3 w-3 rounded-full"
                         style={{ backgroundColor: LANGUAGE_COLORS[repo.language] ?? '#8b949e' }}
                       />
                       {repo.language}
                     </span>
-                    <span className="repo-stat" title="Star">
+                    <span className="inline-flex items-center gap-1" title="Star">
                       <StarIcon />
                       {repo.stars}
                     </span>
-                    <span className="repo-stat" title="Fork">
+                    <span className="inline-flex items-center gap-1" title="Fork">
                       <ForkIcon />
                       {repo.forks}
                     </span>
                   </>
                 )}
-                <span className="text-muted text-small">{relativeTime(repo.updatedAt)}</span>
+                <span className="text-fg-muted">{relativeTime(repo.updatedAt)}</span>
               </div>
             </div>
             <button type="button" className="btn" onClick={() => navigate(`/repo/${repo.id}`)}>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useWorkspace } from './workspaceContext';
-import './repoHeader.css';
 
 function BranchIcon() {
   return (
@@ -42,35 +41,45 @@ export default function RepoHeader() {
   const isDocker = repo.source === 'docker';
 
   return (
-    <div className="repo-header">
-      <div className="repo-header-main">
-        <Link to="/" className="repo-header-back">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default bg-canvas-subtle px-4 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Link to="/" className="text-xs whitespace-nowrap text-fg-muted">
           ← 返回仓库列表
         </Link>
-        <span className="repo-header-name">
+        <span className="truncate text-base whitespace-nowrap">
           <Link to="/">{repo.owner}</Link> /{' '}
           <strong>
             <Link to="/">{repo.name}</Link>
           </strong>
         </span>
         {isDocker ? (
-          <span className="repo-header-badge repo-header-badge-docker" title={`容器 ${repo.containerName ?? ''}`}>
+          <span
+            className="rounded-full border border-success-emphasis/40 bg-success-subtle px-2 text-xs leading-[22px] whitespace-nowrap text-success-fg"
+            title={`容器 ${repo.containerName ?? ''}`}
+          >
             容器
           </span>
         ) : (
           <>
-            <span className="repo-header-badge">{repo.defaultBranch}</span>
-            <span className="text-muted text-small">公开</span>
+            <span className="rounded-full border border-border-default bg-[#eaeef2] px-2 text-xs leading-[22px] whitespace-nowrap text-fg-muted">
+              {repo.defaultBranch}
+            </span>
+            <span className="text-xs text-fg-muted">公开</span>
           </>
         )}
       </div>
 
-      <div className="repo-header-actions">
+      <div className="flex flex-wrap items-center gap-2">
         {!isDocker && (
           <>
-            <label className="branch-select">
+            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border-default bg-btn-bg px-2.5 text-fg-default">
               <BranchIcon />
-              <select value={branch} onChange={(e) => setBranch(e.target.value)} aria-label="选择分支">
+              <select
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                aria-label="选择分支"
+                className="cursor-pointer border-none bg-transparent font-inherit text-inherit outline-none"
+              >
                 {FAKE_BRANCHES.map((b) => (
                   <option key={b} value={b}>
                     {b}
@@ -81,7 +90,7 @@ export default function RepoHeader() {
 
             <button
               type="button"
-              className={`btn ${starred ? 'btn-active' : ''}`}
+              className={`btn ${starred ? 'border-accent-fg/40 bg-accent-subtle text-accent-fg hover:bg-[#b6e3ff]' : ''}`}
               onClick={() => setStarred((s) => !s)}
               aria-pressed={starred}
             >
@@ -91,7 +100,7 @@ export default function RepoHeader() {
 
             <button
               type="button"
-              className={`btn ${forked ? 'btn-active' : ''}`}
+              className={`btn ${forked ? 'border-accent-fg/40 bg-accent-subtle text-accent-fg hover:bg-[#b6e3ff]' : ''}`}
               onClick={() => setForked((f) => !f)}
               aria-pressed={forked}
             >
@@ -105,7 +114,12 @@ export default function RepoHeader() {
           <span aria-hidden="true">＋</span> 新建文件
         </button>
 
-        <button type="button" className="btn btn-primary" onClick={() => void saveAll()} disabled={saving || dirtyCount === 0}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => void saveAll()}
+          disabled={saving || dirtyCount === 0}
+        >
           {saving ? '保存中…' : dirtyCount > 0 ? `保存 (${dirtyCount})` : '已是最新'}
         </button>
       </div>
