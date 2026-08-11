@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import '@xterm/xterm/css/xterm.css';
 
 import { getDockerConnection } from '../../services/dockerConnection';
 
-function decodeBase64(b64: string): string {
-  try {
-    const binary = atob(b64);
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    return new TextDecoder('utf-8').decode(bytes);
-  } catch {
-    return '';
-  }
-}
+const STATUS_META: Record<string, { label: string; text: string; dot: string }> = {
+  connected: { label: '已连接', text: 'text-success-fg', dot: 'bg-success-emphasis' },
+  connecting: { label: '连接中…', text: 'text-attention-fg', dot: 'bg-attention-fg animate-gs-blink' },
+  closed: { label: '已断开', text: 'text-danger-fg', dot: 'bg-danger-fg' },
+};
+
+const MONO_FONT =
+  'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 function CloseIcon() {
   return (
@@ -20,25 +22,21 @@ function CloseIcon() {
   );
 }
 
-const STATUS_META: Record<string, { label: string; text: string; dot: string }> = {
-  connected: { label: '已连接', text: 'text-success-fg', dot: 'bg-success-emphasis' },
-  connecting: { label: '连接中…', text: 'text-attention-fg', dot: 'bg-attention-fg animate-gs-blink' },
-  closed: { label: '已断开', text: 'text-danger-fg', dot: 'bg-danger-fg' },
-};
-
 interface TerminalPanelProps {
   /** 会话起始目录（容器内绝对路径），默认使用连接配置的 workdir */
   cwd?: string;
   onClose: () => void;
 }
 
-/** 简易交互终端：WebSocket 桥接容器内的持久 shell 会话 */
+/**
+ * 交互终端：xterm.js 渲染 + WebSocket 桥接容器内的持久 shell 会话。
+ * 服务端发送原始二进制帧，由 xterm 完整解析 ANSI / 光标 / 颜色 / spinner。
+ */
 export default function TerminalPanel({ cwd, onClose }: TerminalPanelProps) {
-  const [output, setOutput] = useState('');
   const [status, setStatus] = useState<'connecting' | 'connected' | 'closed'>('connecting');
-  const [input, setInput] = useState('');
   const wsRef = useRef<WebSocket | null>(null);
-  const outputRef = useRef<HTMLDivElement>(null);
+  const termRef = useRef<Terminal | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const cfg = getDockerConnection();
@@ -46,72 +44,93 @@ export default function TerminalPanel({ cwd, onClose }: TerminalPanelProps) {
       setStatus('closed');
       return;
     }
-    // 优先使用当前仓库目录作为会话起始目录，方便直接运行项目命令
     const startDir = cwd ?? cfg.workdir;
+
+    // 初始化 xterm.js 终端
+    const term = new Terminal({
+      convertEol: true,
+      cursorBlink: true,
+      fontSize: 12.5,
+      fontFamily: MONO_FONT,
+      theme: {
+        background: '#0d1117',
+        foreground: '#e6edf3',
+        cursor: '#e6edf3',
+        selectionBackground: '#264f78',
+      },
+      scrollback: 2000,
+    });
+    const fit = new FitAddon();
+    term.loadAddon(fit);
+    termRef.current = term;
+    if (containerRef.current) term.open(containerRef.current);
+
+    // WebSocket 连接
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${window.location.host}/api/terminal`);
+    ws.binaryType = 'arraybuffer';
     wsRef.current = ws;
 
+    const send = (obj: unknown) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    };
+
     ws.onopen = () => {
-      ws.send(
-        JSON.stringify({
-          type: 'open',
-          container: cfg.container,
-          workdir: startDir,
-          shell: cfg.shell,
-        }),
-      );
+      send({ type: 'open', container: cfg.container, workdir: startDir, shell: cfg.shell });
     };
     ws.onmessage = (event) => {
-      const msg = JSON.parse(String(event.data)) as {
-        type: string;
-        data?: string;
-        error?: string;
-      };
-      if (msg.type === 'ready') {
-        setStatus('connected');
-      } else if (msg.type === 'output') {
-        if (typeof msg.data === 'string') {
-          const data = msg.data;
-          setOutput((prev) => prev + decodeBase64(data));
+      if (typeof event.data === 'string') {
+        const msg = JSON.parse(event.data) as { type: string; error?: string };
+        if (msg.type === 'ready') {
+          setStatus('connected');
+        } else if (msg.type === 'error') {
+          term.writeln(`[错误] ${msg.error ?? '未知错误'}`);
+          setStatus('closed');
+        } else if (msg.type === 'exit') {
+          term.writeln('[会话已结束]');
+          setStatus('closed');
         }
-      } else if (msg.type === 'error') {
-        setOutput((prev) => prev + `\n[错误] ${msg.error ?? '未知错误'}\n`);
-        setStatus('closed');
-      } else if (msg.type === 'exit') {
-        setOutput((prev) => prev + '\n[会话已结束]\n');
-        setStatus('closed');
+      } else if (event.data instanceof ArrayBuffer) {
+        // 原始终端输出 → xterm 解析
+        term.write(new Uint8Array(event.data));
       }
     };
     ws.onclose = () => setStatus('closed');
     ws.onerror = () => setStatus('closed');
 
+    // 键盘输入 → WS；尺寸变化 → 同步容器 pty
+    const dataDisposable = term.onData((data) => send({ type: 'input', data }));
+    const resizeDisposable = term.onResize(({ cols, rows }) => send({ type: 'resize', cols, rows }));
+
+    // 尺寸自适应
+    const doFit = () => {
+      try {
+        fit.fit();
+      } catch {
+        // 容器尚未布局时忽略
+      }
+    };
+    doFit();
+    window.addEventListener('resize', doFit);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(doFit) : null;
+    if (observer && containerRef.current) observer.observe(containerRef.current);
+
     return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', doFit);
+      dataDisposable.dispose();
+      resizeDisposable.dispose();
       try {
         ws.close();
       } catch {
         // 忽略
       }
+      term.dispose();
+      termRef.current = null;
     };
   }, [cwd]);
 
-  // 自动滚动到底部
-  useEffect(() => {
-    const el = outputRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [output]);
-
-  const sendInput = () => {
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    const command = input;
-    setInput('');
-    ws.send(JSON.stringify({ type: 'input', data: command + '\r' }));
-  };
-
-  const interrupt = () => {
-    wsRef.current?.send(JSON.stringify({ type: 'input', data: '\u0003' }));
-  };
+  const clear = () => termRef.current?.clear();
 
   const meta = STATUS_META[status];
 
@@ -134,16 +153,8 @@ export default function TerminalPanel({ cwd, onClose }: TerminalPanelProps) {
           <button
             type="button"
             className="inline-flex h-6 cursor-pointer items-center justify-center rounded px-2 text-[11px] text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default disabled:cursor-default disabled:opacity-50"
-            onClick={interrupt}
+            onClick={clear}
             disabled={status !== 'connected'}
-          >
-            Ctrl+C
-          </button>
-          <button
-            type="button"
-            className="inline-flex h-6 cursor-pointer items-center justify-center rounded px-2 text-[11px] text-fg-muted hover:bg-[rgba(140,149,159,0.2)] hover:text-fg-default disabled:cursor-default disabled:opacity-50"
-            onClick={() => setOutput('')}
-            disabled={!output}
           >
             清屏
           </button>
@@ -159,34 +170,11 @@ export default function TerminalPanel({ cwd, onClose }: TerminalPanelProps) {
       </div>
 
       <div
-        className="scrollbar-thin min-h-0 flex-1 overflow-y-auto bg-[#0d1117] px-3 py-2"
-        ref={outputRef}
+        className="min-h-0 flex-1 overflow-hidden"
+        ref={containerRef}
         role="log"
         aria-label="终端输出"
-      >
-        {output === '' && (
-          <span className="text-xs text-[#8b949e]">
-            已定位到 {cwd ?? '工作目录'}，直接输入命令运行，如：npm start、ls、node -v
-          </span>
-        )}
-        <pre className="m-0 font-mono text-[12.5px] leading-[1.55] whitespace-pre-wrap break-all text-[#e6edf3]">{output}</pre>
-      </div>
-
-      <div className="flex h-[34px] shrink-0 items-center gap-2 border-t border-white/10 bg-[#0d1117] px-3">
-        <span className="select-none font-mono text-[13px] text-[#7ee787]">$</span>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') sendInput();
-          }}
-          disabled={status !== 'connected'}
-          placeholder={status === 'connected' ? '输入命令，回车执行' : '等待连接…'}
-          aria-label="终端输入"
-          className="h-[26px] min-w-0 flex-1 bg-transparent p-0 font-mono text-[13px] text-[#e6edf3] outline-none placeholder:text-[#484f58] disabled:cursor-default"
-        />
-      </div>
+      />
     </div>
   );
 }

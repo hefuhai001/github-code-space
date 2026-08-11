@@ -50,6 +50,9 @@ async function handleMessage(ws, raw) {
 
   if (msg.type === 'input' && typeof msg.data === 'string') {
     session.stream.write(Buffer.from(msg.data, 'utf8'));
+  } else if (msg.type === 'resize' && typeof msg.cols === 'number' && typeof msg.rows === 'number') {
+    // 终端尺寸变化（xterm onResize），让容器内的 pty 同步
+    session.exec.resize({ h: msg.rows, w: msg.cols }).catch(() => {});
   } else if (msg.type === 'close') {
     cleanup(session.id);
   }
@@ -77,8 +80,10 @@ async function openSession(ws, { container, workdir, shell }) {
   sessions.set(id, session);
 
   stream.on('data', (chunk) => {
-    // base64 传输，避免 UTF-8 多字节字符跨 chunk 截断
-    send(ws, { type: 'output', data: chunk.toString('base64') });
+    // 原始二进制帧交给 xterm.js 解析（ANSI/光标/多字节字符安全）
+    if (ws.readyState === ws.OPEN) {
+      ws.send(chunk);
+    }
   });
   stream.on('end', () => {
     send(ws, { type: 'exit' });
