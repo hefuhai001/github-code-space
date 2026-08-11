@@ -1,0 +1,92 @@
+.tree-root {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+}
+
+.tree-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding-right: 8px;
+  color: var(--color-fg-default);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+
+.tree-row:hover {
+  background: rgba(208, 215, 222, 0.4);
+}
+
+.tree-row-active {
+  background: rgba(208, 215, 222, 0.6);
+  font-weight: 500;
+}
+
+.tree-chevron {
+  display: inline-flex;
+  align-items: center;
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--color-fg-muted);
+}
+
+.tree-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--color-fg-muted);
+}
+
+.tree-icon-dir {
+  color: #54aeff;
+}
+
+.tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.tree-dirty-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--color-success-fg);
+  border-radius: 50%;
+}
+
+.new-file {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-muted);
+}
+
+.new-file input {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--color-fg-default);
+  background: var(--color-canvas-default);
+  border: 1px solid var(--color-accent-emphasis);
+  border-radius: var(--radius-md);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.3);
+}
+
+.new-file input::placeholder {
+  color: var(--color-fg-subtle);
+}
