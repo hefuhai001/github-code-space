@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { getWorkspaceService } from '../services';
+import { useDockerConnection } from '../services/dockerConnection';
 import type { Repository } from '../types/workspace';
 import './repoList.css';
 
@@ -52,6 +53,7 @@ export default function RepoListPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const dockerConnected = useDockerConnection() !== null;
   const query = (searchParams.get('q') ?? '').trim().toLowerCase();
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function RepoListPage() {
       .listRepositories()
       .then(setRepos)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [dockerConnected]);
 
   const filtered = (repos ?? []).filter(
     (r) =>
@@ -73,7 +75,9 @@ export default function RepoListPage() {
     <div className="container">
       <div className="page-heading">
         <h2>仓库</h2>
-        <span className="text-muted text-small">{repos?.length ?? '…'} 个示例仓库</span>
+        <span className="text-muted text-small">
+          {repos?.length ?? '…'} {dockerConnected ? '个容器目录' : '个示例仓库'}
+        </span>
       </div>
 
       {error && <div className="repo-error">加载失败：{error}</div>}
@@ -98,21 +102,30 @@ export default function RepoListPage() {
               </h3>
               <p className="repo-desc">{repo.description}</p>
               <div className="repo-meta">
-                <span className="repo-language">
-                  <span
-                    className="repo-language-dot"
-                    style={{ backgroundColor: LANGUAGE_COLORS[repo.language] ?? '#8b949e' }}
-                  />
-                  {repo.language}
-                </span>
-                <span className="repo-stat" title="Star">
-                  <StarIcon />
-                  {repo.stars}
-                </span>
-                <span className="repo-stat" title="Fork">
-                  <ForkIcon />
-                  {repo.forks}
-                </span>
+                {repo.source === 'docker' ? (
+                  <span className="repo-language">
+                    <span className="repo-language-dot" style={{ backgroundColor: '#1f883d' }} />
+                    容器 · {repo.containerName ?? 'Docker'}
+                  </span>
+                ) : (
+                  <>
+                    <span className="repo-language">
+                      <span
+                        className="repo-language-dot"
+                        style={{ backgroundColor: LANGUAGE_COLORS[repo.language] ?? '#8b949e' }}
+                      />
+                      {repo.language}
+                    </span>
+                    <span className="repo-stat" title="Star">
+                      <StarIcon />
+                      {repo.stars}
+                    </span>
+                    <span className="repo-stat" title="Fork">
+                      <ForkIcon />
+                      {repo.forks}
+                    </span>
+                  </>
+                )}
                 <span className="text-muted text-small">{relativeTime(repo.updatedAt)}</span>
               </div>
             </div>

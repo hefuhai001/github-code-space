@@ -13,6 +13,10 @@ export interface Repository {
   defaultBranch: string;
   /** ISO 时间字符串 */
   updatedAt: string;
+  /** 数据来源：mock（内置示例）或 docker（容器内目录） */
+  source?: 'mock' | 'docker';
+  /** docker 模式下的容器名 */
+  containerName?: string;
 }
 
 export type FileType = 'file' | 'dir';

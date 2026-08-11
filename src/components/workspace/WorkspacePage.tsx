@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { useDockerConnection } from '../../services/dockerConnection';
 import Breadcrumb from './Breadcrumb';
 import CodeEditor from './CodeEditor';
 import EditorTabs from './EditorTabs';
 import FileTree from './FileTree';
 import RepoHeader from './RepoHeader';
 import StatusBar from './StatusBar';
+import TerminalPanel from './TerminalPanel';
 import { useWorkspace, WorkspaceProvider } from './workspaceContext';
 import './workspace.css';
 
@@ -22,6 +24,8 @@ function WorkspaceInner() {
     setCursor,
   } = useWorkspace();
 
+  const dockerConnected = useDockerConnection() !== null;
+  const [showTerminal, setShowTerminal] = useState(false);
   const activeFile = openFiles.find((f) => f.path === activePath) ?? null;
 
   // Ctrl+S / Cmd+S 保存当前文件
@@ -65,13 +69,23 @@ function WorkspaceInner() {
             ) : (
               <div className="empty-state">
                 <p>从左侧文件树选择一个文件开始编辑</p>
-                <p className="text-small text-muted">
-                  提示：修改代码后按 Ctrl+S 保存，刷新页面内容依然保留
-                </p>
+                {dockerConnected ? (
+                  <p className="text-small text-muted">当前编辑的是容器 {repo.containerName} 内的文件</p>
+                ) : (
+                  <p className="text-small text-muted">
+                    提示：修改代码后按 Ctrl+S 保存，刷新页面内容依然保留
+                  </p>
+                )}
               </div>
             )}
           </div>
-          <StatusBar cursor={cursor} />
+          {showTerminal && dockerConnected && <TerminalPanel onClose={() => setShowTerminal(false)} />}
+          <StatusBar
+            cursor={cursor}
+            showTerminalToggle={dockerConnected}
+            terminalOpen={showTerminal}
+            onToggleTerminal={() => setShowTerminal((v) => !v)}
+          />
         </main>
       </div>
     </div>

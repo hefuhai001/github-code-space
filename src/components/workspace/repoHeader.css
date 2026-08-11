@@ -40,6 +40,12 @@
   white-space: nowrap;
 }
 
+.repo-header-badge-docker {
+  color: var(--color-success-fg);
+  background: var(--color-success-subtle);
+  border-color: rgba(31, 135, 55, 0.4);
+}
+
 .repo-header-actions {
   display: flex;
   align-items: center;

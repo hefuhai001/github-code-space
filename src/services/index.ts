@@ -1,21 +1,34 @@
+import { getDockerConnection } from './dockerConnection';
+import { DockerWorkspaceService } from './dockerService';
 import { GitHubWorkspaceService } from './githubService';
 import { MockWorkspaceService } from './mockService';
 import type { WorkspaceService } from './workspace';
 
-let instance: WorkspaceService | null = null;
+let mockInstance: WorkspaceService | null = null;
 
 /**
- * 获取工作区数据服务（单例）。
+ * 获取工作区数据服务。
  *
- * 默认使用 Mock 实现；设置环境变量 VITE_USE_GITHUB_API=true
- * 可切换到预留的 GitHub API 骨架实现。
+ * 优先级：
+ * 1. 已连接 Docker 容器 → DockerWorkspaceService（实时读写容器内文件）
+ * 2. 设置环境变量 VITE_USE_GITHUB_API=true → 预留的 GitHub API 骨架
+ * 3. 默认 → MockWorkspaceService（内置示例数据 + localStorage）
  */
 export function getWorkspaceService(): WorkspaceService {
-  if (!instance) {
-    instance =
-      import.meta.env.VITE_USE_GITHUB_API === 'true'
-        ? new GitHubWorkspaceService()
-        : new MockWorkspaceService();
+  const docker = getDockerConnection();
+  if (docker) {
+    return new DockerWorkspaceService(docker);
   }
-  return instance;
+  if (import.meta.env.VITE_USE_GITHUB_API === 'true') {
+    return new GitHubWorkspaceService();
+  }
+  if (!mockInstance) {
+    mockInstance = new MockWorkspaceService();
+  }
+  return mockInstance;
+}
+
+/** 连接/断开 Docker 后调用，清除缓存的 Mock 实例 */
+export function resetWorkspaceService(): void {
+  mockInstance = null;
 }

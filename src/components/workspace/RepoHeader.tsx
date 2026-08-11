@@ -39,6 +39,7 @@ export default function RepoHeader() {
 
   if (!repo) return null;
   const dirtyCount = openFiles.filter((f) => f.dirty).length;
+  const isDocker = repo.source === 'docker';
 
   return (
     <div className="repo-header">
@@ -52,41 +53,53 @@ export default function RepoHeader() {
             <Link to="/">{repo.name}</Link>
           </strong>
         </span>
-        <span className="repo-header-badge">{repo.defaultBranch}</span>
-        <span className="text-muted text-small">公开</span>
+        {isDocker ? (
+          <span className="repo-header-badge repo-header-badge-docker" title={`容器 ${repo.containerName ?? ''}`}>
+            容器
+          </span>
+        ) : (
+          <>
+            <span className="repo-header-badge">{repo.defaultBranch}</span>
+            <span className="text-muted text-small">公开</span>
+          </>
+        )}
       </div>
 
       <div className="repo-header-actions">
-        <label className="branch-select">
-          <BranchIcon />
-          <select value={branch} onChange={(e) => setBranch(e.target.value)} aria-label="选择分支">
-            {FAKE_BRANCHES.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!isDocker && (
+          <>
+            <label className="branch-select">
+              <BranchIcon />
+              <select value={branch} onChange={(e) => setBranch(e.target.value)} aria-label="选择分支">
+                {FAKE_BRANCHES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <button
-          type="button"
-          className={`btn ${starred ? 'btn-active' : ''}`}
-          onClick={() => setStarred((s) => !s)}
-          aria-pressed={starred}
-        >
-          <StarIcon />
-          <span>{starred ? `已收藏 ${repo.stars + 1}` : `收藏 ${repo.stars}`}</span>
-        </button>
+            <button
+              type="button"
+              className={`btn ${starred ? 'btn-active' : ''}`}
+              onClick={() => setStarred((s) => !s)}
+              aria-pressed={starred}
+            >
+              <StarIcon />
+              <span>{starred ? `已收藏 ${repo.stars + 1}` : `收藏 ${repo.stars}`}</span>
+            </button>
 
-        <button
-          type="button"
-          className={`btn ${forked ? 'btn-active' : ''}`}
-          onClick={() => setForked((f) => !f)}
-          aria-pressed={forked}
-        >
-          <ForkIcon />
-          <span>{forked ? `已 Fork ${repo.forks + 1}` : `Fork ${repo.forks}`}</span>
-        </button>
+            <button
+              type="button"
+              className={`btn ${forked ? 'btn-active' : ''}`}
+              onClick={() => setForked((f) => !f)}
+              aria-pressed={forked}
+            >
+              <ForkIcon />
+              <span>{forked ? `已 Fork ${repo.forks + 1}` : `Fork ${repo.forks}`}</span>
+            </button>
+          </>
+        )}
 
         <button type="button" className="btn" onClick={() => setCreatingFile(true)}>
           <span aria-hidden="true">＋</span> 新建文件

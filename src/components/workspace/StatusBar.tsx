@@ -3,6 +3,10 @@ import './statusBar.css';
 
 interface StatusBarProps {
   cursor: { line: number; col: number } | null;
+  /** 是否展示终端开关（Docker 模式） */
+  showTerminalToggle?: boolean;
+  terminalOpen?: boolean;
+  onToggleTerminal?: () => void;
 }
 
 function BranchIcon() {
@@ -22,7 +26,7 @@ function CheckIcon() {
 }
 
 /** 编辑器底部状态栏：分支、文件统计、光标位置、保存状态 */
-export default function StatusBar({ cursor }: StatusBarProps) {
+export default function StatusBar({ cursor, showTerminalToggle, terminalOpen, onToggleTerminal }: StatusBarProps) {
   const { repo, openFiles, saving, saveStatus } = useWorkspace();
   const dirtyCount = openFiles.filter((f) => f.dirty).length;
 
@@ -42,6 +46,19 @@ export default function StatusBar({ cursor }: StatusBarProps) {
         )}
       </div>
       <div className="status-bar-right">
+        {showTerminalToggle && onToggleTerminal && (
+          <>
+            <button
+              type="button"
+              className={`status-terminal-toggle ${terminalOpen ? 'active' : ''}`}
+              onClick={onToggleTerminal}
+              title={terminalOpen ? '关闭终端' : '打开终端'}
+            >
+              终端
+            </button>
+            <span className="status-sep" />
+          </>
+        )}
         {cursor && (
           <span className="status-item status-cursor">
             行 {cursor.line}，列 {cursor.col}

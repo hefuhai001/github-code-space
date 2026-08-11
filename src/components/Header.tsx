@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
+import DockerConnect from './DockerConnect';
 import './header.css';
 
 function Mark() {
@@ -85,6 +86,7 @@ export default function Header() {
           </button>
         </form>
         <div className="topbar-right">
+          <DockerConnect />
           <button type="button" className="topbar-icon-btn" aria-label="通知">
             <BellIcon />
           </button>

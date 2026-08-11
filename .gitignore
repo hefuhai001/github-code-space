@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# 本地工具产物
+.zcode/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

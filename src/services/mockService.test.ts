@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { MockWorkspaceService, insertIntoTree } from './mockService';
+import { MockWorkspaceService } from './mockService';
 import { mockRepos } from '../data/mockRepos';
 import type { FileNode } from '../types/workspace';
+import { insertIntoTree } from '../utils/fileTree';
 
 /** 内存版 Storage，便于单测隔离 */
 function createMemoryStorage(): Storage {
