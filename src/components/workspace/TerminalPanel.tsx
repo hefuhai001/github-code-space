@@ -26,8 +26,14 @@ const STATUS_META: Record<string, { label: string; text: string; dot: string }> 
   closed: { label: '已断开', text: 'text-danger-fg', dot: 'bg-danger-fg' },
 };
 
+interface TerminalPanelProps {
+  /** 会话起始目录（容器内绝对路径），默认使用连接配置的 workdir */
+  cwd?: string;
+  onClose: () => void;
+}
+
 /** 简易交互终端：WebSocket 桥接容器内的持久 shell 会话 */
-export default function TerminalPanel({ onClose }: { onClose: () => void }) {
+export default function TerminalPanel({ cwd, onClose }: TerminalPanelProps) {
   const [output, setOutput] = useState('');
   const [status, setStatus] = useState<'connecting' | 'connected' | 'closed'>('connecting');
   const [input, setInput] = useState('');
@@ -40,6 +46,8 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
       setStatus('closed');
       return;
     }
+    // 优先使用当前仓库目录作为会话起始目录，方便直接运行项目命令
+    const startDir = cwd ?? cfg.workdir;
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${window.location.host}/api/terminal`);
     wsRef.current = ws;
@@ -49,7 +57,7 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
         JSON.stringify({
           type: 'open',
           container: cfg.container,
-          workdir: cfg.workdir,
+          workdir: startDir,
           shell: cfg.shell,
         }),
       );
@@ -85,7 +93,7 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
         // 忽略
       }
     };
-  }, []);
+  }, [cwd]);
 
   // 自动滚动到底部
   useEffect(() => {
@@ -112,6 +120,11 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-muted bg-canvas-subtle px-2.5">
         <span className="inline-flex items-center gap-2 text-xs font-semibold">
           终端
+          {cwd && (
+            <span className="font-mono text-[11px] font-normal text-fg-muted" title={cwd}>
+              {cwd.split('/').filter(Boolean).slice(-2).join('/')}
+            </span>
+          )}
           <span className={`inline-flex items-center gap-1.5 text-[11px] font-normal ${meta.text}`}>
             <span className={`h-2 w-2 rounded-full ${meta.dot}`} aria-hidden="true" />
             {meta.label}
@@ -152,7 +165,9 @@ export default function TerminalPanel({ onClose }: { onClose: () => void }) {
         aria-label="终端输出"
       >
         {output === '' && (
-          <span className="text-xs text-[#8b949e]">等待输入… 例如：node -v、ls、npm start</span>
+          <span className="text-xs text-[#8b949e]">
+            已定位到 {cwd ?? '工作目录'}，直接输入命令运行，如：npm start、ls、node -v
+          </span>
         )}
         <pre className="m-0 font-mono text-[12.5px] leading-[1.55] whitespace-pre-wrap break-all text-[#e6edf3]">{output}</pre>
       </div>

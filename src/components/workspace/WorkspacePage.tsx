@@ -23,9 +23,19 @@ function WorkspaceInner() {
     setCursor,
   } = useWorkspace();
 
-  const dockerConnected = useDockerConnection() !== null;
+  const dockerCfg = useDockerConnection();
+  const dockerConnected = dockerCfg !== null;
   const [showTerminal, setShowTerminal] = useState(false);
   const activeFile = openFiles.find((f) => f.path === activePath) ?? null;
+
+  // Docker 模式下自动打开终端，断开时收起
+  useEffect(() => {
+    setShowTerminal(dockerConnected);
+  }, [dockerConnected]);
+
+  // 终端默认定位到当前仓库目录，可直接运行项目命令
+  const terminalCwd =
+    dockerCfg && repo ? `${dockerCfg.workdir.replace(/\/+$/, '')}/${repo.name}` : undefined;
 
   // Ctrl+S / Cmd+S 保存当前文件
   useEffect(() => {
@@ -49,8 +59,13 @@ function WorkspaceInner() {
 
   if (error || !repo) {
     return (
-      <div className="flex h-[calc(100vh-56px)] items-center justify-center text-danger-fg">
-        {error}
+      <div className="flex h-[calc(100vh-56px)] flex-col items-center justify-center gap-2 text-danger-fg">
+        <span>{error}</span>
+        {!dockerConnected && (
+          <span className="text-sm text-fg-muted">
+            如果是 Docker 容器内的代码，请先点击右上角「连接服务器」
+          </span>
+        )}
       </div>
     );
   }
@@ -77,7 +92,9 @@ function WorkspaceInner() {
               <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-fg-muted">
                 <p>从左侧文件树选择一个文件开始编辑</p>
                 {dockerConnected ? (
-                  <p className="text-xs text-fg-muted">当前编辑的是容器 {repo.containerName} 内的文件</p>
+                  <p className="text-xs text-fg-muted">
+                    底部终端已自动打开，可直接运行命令（如 npm start）；当前目录为容器内 {terminalCwd}
+                  </p>
                 ) : (
                   <p className="text-xs text-fg-muted">
                     提示：修改代码后按 Ctrl+S 保存，刷新页面内容依然保留
@@ -86,7 +103,9 @@ function WorkspaceInner() {
               </div>
             )}
           </div>
-          {showTerminal && dockerConnected && <TerminalPanel onClose={() => setShowTerminal(false)} />}
+          {showTerminal && dockerConnected && (
+            <TerminalPanel cwd={terminalCwd} onClose={() => setShowTerminal(false)} />
+          )}
           <StatusBar
             cursor={cursor}
             showTerminalToggle={dockerConnected}

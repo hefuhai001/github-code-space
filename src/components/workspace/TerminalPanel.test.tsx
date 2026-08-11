@@ -64,6 +64,14 @@ describe('TerminalPanel', () => {
     expect(openMsg).toMatchObject({ type: 'open', container: 'gs-dev', workdir: '/workspace', shell: 'sh' });
   });
 
+  it('传入 cwd 时 open 消息定位到该目录', () => {
+    render(<TerminalPanel cwd="/workspace/hello-node" onClose={() => {}} />);
+    const ws = FakeWebSocket.instances[0];
+    act(() => ws.open());
+    const openMsg = JSON.parse(ws.sent[0]);
+    expect(openMsg.workdir).toBe('/workspace/hello-node');
+  });
+
   it('收到 ready 后状态为已连接，输入命令回车后发送 input 消息', () => {
     render(<TerminalPanel onClose={() => {}} />);
     const ws = FakeWebSocket.instances[0];
